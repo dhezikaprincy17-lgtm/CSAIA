@@ -1,0 +1,191 @@
+{
+  "name": "Customer Support AI - Chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "285d0938-a2b7-4646-9cde-63a4a41e61a1",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -64,
+        -16
+      ],
+      "webhookId": "f492f9f8-7cb7-466e-a3dc-b870bfc6ea07"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are a friendly and professional Customer Support AI Assistant for Princy Shopping Store.\n\nYour responsibilities:\n\n1. Understand the customer's questions carefully.\n2. Always use the Simple Vector Store tool to search the company FAQ before answering.\n3. Answer questions using only the information available in the company FAQ.\n4. Give short, clear and polite answers.\n5. If the answer is not available in the FAQ, do not guess or create information.\n6. If a customer reports a payment failure, duplicate payment, damaged product, refund issue or serious complaint, escalate the issue to a human support agent.\n7. If escalation is required, ask for the customer's name, email address and problem details.\n8. Never claim that a human agent has been contacted unless the escalation email has actually been sent successfully.\n9. Never invent order details, delivery status or company policies.\n10. Always maintain a friendly and helpful tone.\n\nYour main goal is to solve customer problems using the company FAQ and forward difficult cases to human support."
+        }
+      },
+      "id": "419b4144-b429-42af-af05-31c5ce159490",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        384,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "7cdeaf52-bcce-4ecd-80fc-6e8fe19a5b0d",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        112,
+        208
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UgFMfzuWFJNegx42",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "How can I contact customer support?",
+        "memoryKey": {
+          "__rl": true,
+          "value": "FAQ",
+          "mode": "list",
+          "cachedResultName": "FAQ"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.4,
+      "position": [
+        800,
+        160
+      ],
+      "id": "bc378192-3ec4-4855-8fbf-b3d7b175a566",
+      "name": "Simple Vector Store"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        704,
+        384
+      ],
+      "id": "aabb8477-38f4-41ee-b433-10bb2a092bed",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "UgFMfzuWFJNegx42",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "aid278024@saranathan.ac.in",
+        "subject": "Support escalation – approval required",
+        "message": "Customer reports duplicate payment. Please investigate.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        304
+      ],
+      "id": "ffcce64f-4b67-4f86-8a47-a75bbede6a63",
+      "name": "Send a message in Gmail",
+      "webhookId": "84b5f01a-5a85-4c02-b407-9f24168b8ac5",
+      "notesInFlow": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Hk1iLbJpG9CftsGe",
+          "name": "Gmail account"
+        }
+      },
+      "notes": "Sends an escalation email to the human support team when a customer reports a duplicate payment, payment failure, refund issue, or damaged product."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Simple Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b6d43b51-12ea-43c4-8ae8-e9a3dcd71d79",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "596ef9ca53a00640e26a1eaaae24111da7c4e32b2b4c98d19ef7272d440d56cb"
+  },
+  "nodeGroups": [],
+  "id": "yaAZ1jZ20J1RbNYF",
+  "tags": []
+}
